@@ -35,7 +35,7 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 
 For Workers, enable [Prisma Accelerate](https://www.prisma.io/docs/accelerate/getting-started) for the existing MongoDB database. Store its `prisma://` URL as a secret named `DATABASE_URL` in both Cloudflare Workers Builds and the Worker's runtime settings. Configure preview environments separately if used.
 
-Keep the direct MongoDB URL in your local `.env` for development and schema operations. The install and build scripts use `prisma generate --no-engine` for Accelerate URLs so OpenNext can bundle the client without a local MongoDB query engine.
+Keep the direct MongoDB URL in your local `.env` for development and schema operations. The OpenNext standalone build generates Prisma without a native engine even when the build environment has a direct MongoDB URL. The deployed Worker still needs the Accelerate URL at runtime.
 
 Use `npm run build` and `npx wrangler deploy` in Workers Builds. After deployment, verify that a database-backed page such as `/categories` loads.
 
