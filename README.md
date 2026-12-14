@@ -31,6 +31,14 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Cloudflare Workers
+
+For Workers, enable [Prisma Accelerate](https://www.prisma.io/docs/accelerate/getting-started) for the existing MongoDB database. Store its `prisma://` URL as a secret named `DATABASE_URL` in both Cloudflare Workers Builds and the Worker's runtime settings. Configure preview environments separately if used.
+
+Keep the direct MongoDB URL in your local `.env` for development and schema operations. The install and build scripts use `prisma generate --no-engine` for Accelerate URLs so OpenNext can bundle the client without a local MongoDB query engine.
+
+Use `npm run build` and `npx wrangler deploy` in Workers Builds. After deployment, verify that a database-backed page such as `/categories` loads.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
