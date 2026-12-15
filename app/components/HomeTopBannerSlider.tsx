@@ -47,7 +47,7 @@ export default function HomeTopBannerSlider({ slides }: { slides: HeaderSlide[] 
               src={slide.imageUrl}
               alt={slide.imageAlt || slide.title}
               fill
-              sizes="(max-width: 700px) 100vw, (max-width: 1200px) 100vw, 58vw"
+              unoptimized
               priority={index === 0}
             />
           ) : (
