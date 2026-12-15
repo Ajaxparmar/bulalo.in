@@ -1,3 +1,4 @@
+import ButtonLink from "@/app/components/ButtonLink";
 import Link from "next/link";
 import { ratingSummary } from "@/app/lib/rating";
 import SafeImage from "@/app/components/SafeImage";
@@ -80,7 +81,7 @@ export default function BusinessListingCard({ business }: { business: ListingBus
         <Link href={`tel:${business.phone}`} className="result-call-button">
           <i className="fas fa-phone" /> Show Number
         </Link>
-        <Link href={`/business/${business.slug}`} className="result-details-button">View details</Link>
+        <ButtonLink href={`/business/${business.slug}`} className="result-details-button">View details</ButtonLink>
       </div>
     </article>
   );

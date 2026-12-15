@@ -79,7 +79,7 @@ export default function ImageUploadField({
             <span className="admin-image-missing">Saved image file is missing. Upload a new image or delete this saved image.</span>
           ) : (
             <span className="admin-image-preview">
-              <img src={currentImageUrl} alt="Current image" onError={() => setFailedCurrentImageUrl(currentImageUrl)} />
+              <img loading="lazy" src={currentImageUrl} alt="Current image" onError={() => setFailedCurrentImageUrl(currentImageUrl)} />
             </span>
           )}
           {deleteName ? (

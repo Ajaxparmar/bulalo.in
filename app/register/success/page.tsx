@@ -1,4 +1,4 @@
-import Link from "next/link";
+import ButtonLink from "@/app/components/ButtonLink";
 import { requireUser } from "@/app/lib/auth";
 
 export default async function RegistrationSuccessPage() {
@@ -12,7 +12,7 @@ export default async function RegistrationSuccessPage() {
         <p className="form-success">
           Your payment was verified and your subscription is active. Your business is now pending admin review.
         </p>
-        <Link href="/dashboard" className="primary-button">Go to dashboard</Link>
+        <ButtonLink href="/dashboard" className="primary-button">Go to dashboard</ButtonLink>
       </section>
     </main>
   );

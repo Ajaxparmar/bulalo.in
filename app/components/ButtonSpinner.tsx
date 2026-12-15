@@ -2,67 +2,47 @@
 
 import { useEffect } from "react";
 
-const QUICK_ACTION_LOADING_MS = 450;
-const DISABLED_BUTTON_CHECK_MS = 250;
-
-function setButtonLoading(button: HTMLButtonElement, loading: boolean) {
-  if (loading) {
-    button.dataset.buttonLoading = "true";
-    button.setAttribute("aria-busy", "true");
-    return;
-  }
-
-  delete button.dataset.buttonLoading;
-  button.removeAttribute("aria-busy");
-}
-
-function clearWhenReady(button: HTMLButtonElement) {
-  if (!button.isConnected || !button.disabled) {
-    setButtonLoading(button, false);
-    return;
-  }
-
-  window.setTimeout(() => clearWhenReady(button), DISABLED_BUTTON_CHECK_MS);
-}
-
 export default function ButtonSpinner() {
   useEffect(() => {
+    const timers = new Map<HTMLElement, number>();
+
+    function clear(control: HTMLElement) {
+      window.clearTimeout(timers.get(control));
+      timers.delete(control);
+      delete control.dataset.buttonLoading;
+    }
+
+    function indicate(control: HTMLElement, duration: number) {
+      clear(control);
+      control.dataset.buttonLoading = "true";
+      timers.set(control, window.setTimeout(() => clear(control), duration));
+    }
+
     function handleClick(event: MouseEvent) {
-      const button = event.target instanceof Element
-        ? event.target.closest("button")
-        : null;
-
-      if (!(button instanceof HTMLButtonElement) || button.disabled || button.type === "submit") {
-        return;
-      }
-
-      setButtonLoading(button, true);
-
-      window.setTimeout(() => {
-        clearWhenReady(button);
-      }, QUICK_ACTION_LOADING_MS);
+      if (!(event.target instanceof Element) || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const control = event.target.closest<HTMLElement>('button[type="button"], a[class*="button"], .admin-view-site, .desktop-listing-link');
+      if (control && !control.matches(":disabled")) indicate(control, 400);
     }
 
+    // Native logout posts navigate away without React form status.
     function handleSubmit(event: SubmitEvent) {
-      const button = event.submitter;
-
-      if (!(button instanceof HTMLButtonElement)) {
-        return;
+      if (!event.defaultPrevented && event.submitter instanceof HTMLButtonElement) {
+        indicate(event.submitter, 15000);
       }
-
-      window.setTimeout(() => {
-        if (!event.defaultPrevented) {
-          setButtonLoading(button, true);
-        }
-      });
     }
 
-    document.addEventListener("click", handleClick);
-    document.addEventListener("submit", handleSubmit);
+    function reset() {
+      timers.forEach((_, control) => clear(control));
+    }
 
+    document.addEventListener("click", handleClick, true);
+    document.addEventListener("submit", handleSubmit);
+    window.addEventListener("pageshow", reset);
     return () => {
-      document.removeEventListener("click", handleClick);
+      document.removeEventListener("click", handleClick, true);
       document.removeEventListener("submit", handleSubmit);
+      window.removeEventListener("pageshow", reset);
+      reset();
     };
   }, []);
 

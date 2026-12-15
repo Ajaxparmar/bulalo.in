@@ -1,5 +1,5 @@
+import ButtonLink from "@/app/components/ButtonLink";
 import LoginWelcome from "@/app/components/LoginWelcome";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/app/lib/auth";
 import { prisma } from "@/app/lib/prisma";
@@ -46,7 +46,7 @@ export default async function RegistrationPaymentPage({
         </div>
 
         <PaymentCheckout paymentId={payment.id} />
-        <Link href="/dashboard" className="secondary-button">Pay later and view saved account</Link>
+        <ButtonLink href="/dashboard" className="secondary-button">Pay later and view saved account</ButtonLink>
       </section>
     </main>
   );

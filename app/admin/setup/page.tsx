@@ -1,3 +1,4 @@
+import ActionForm from "@/app/components/ActionForm";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/app/lib/prisma";
@@ -30,7 +31,7 @@ export default async function AdminSetupPage({
 
         {params.error ? <p className="form-error">{params.error}</p> : null}
 
-        <form action={createFirstAdminAction} className="stack-form">
+        <ActionForm action={createFirstAdminAction} className="stack-form">
           <label>
             Name
             <input name="name" required />
@@ -50,7 +51,7 @@ export default async function AdminSetupPage({
           <button type="submit" className="primary-button">
             Create admin
           </button>
-        </form>
+        </ActionForm>
 
         <p className="muted-link">
           Already have admin? <Link href="/login">Login</Link>

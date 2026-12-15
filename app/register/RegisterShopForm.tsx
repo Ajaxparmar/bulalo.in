@@ -21,7 +21,7 @@ function RegisterButton() {
   const { pending } = useFormStatus();
 
   return (
-    <button type="submit" className="primary-button" disabled={pending} aria-busy={pending}>
+    <button type="submit" className="primary-button" disabled={pending} aria-busy={pending} data-inline-spinner>
       {pending ? (
         <span className="register-submit-loading">
           <i className="fas fa-circle-notch fa-spin" aria-hidden="true" />

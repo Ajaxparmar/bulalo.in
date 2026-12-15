@@ -1,3 +1,4 @@
+import ActionForm from "@/app/components/ActionForm";
 import Link from "next/link";
 import { loginAction } from "@/app/login/actions";
 
@@ -20,7 +21,7 @@ export default async function LoginPage({
 
         {params.error ? <p className="form-error">{params.error}</p> : null}
 
-        <form action={loginAction} className="stack-form">
+        <ActionForm action={loginAction} className="stack-form">
           <label>
             Phone number or admin email
             <input
@@ -40,7 +41,7 @@ export default async function LoginPage({
           <button type="submit" className="primary-button">
             Login
           </button>
-        </form>
+        </ActionForm>
 
         <p className="muted-link">
           New business owner? <Link href="/register">Register your shop</Link>

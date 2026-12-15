@@ -1744,6 +1744,43 @@ footer a:hover {
     color: #101b50;
 }
 
+.admin-sidebar-nav a:has(.admin-spinner) {
+    color: #101b50;
+    background: #fff3d5;
+    cursor: progress;
+}
+
+.admin-spinner {
+    display: inline-block;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border: 2px solid #f6cc74;
+    border-top-color: #101b50;
+    border-radius: 50%;
+    animation: button-spinner-rotate .65s linear infinite;
+}
+
+.admin-section-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 160px;
+    color: #101b50;
+    font-size: 14px;
+}
+
+.admin-section-loading .admin-spinner {
+    width: 24px;
+    height: 24px;
+    border-width: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-spinner { animation: none; }
+}
+
 .admin-sidebar-logout {
     border-top: 1px solid #edf0f5;
     border-radius: 0;
@@ -3147,33 +3184,46 @@ footer a:hover {
         min-height: 210px;
     }
 }
-.button-loading,
-button[data-button-loading="true"] {
-    cursor: wait !important;
-    pointer-events: none;
+:where([data-button-loading], button[aria-busy="true"], a:has(> .navigation-spinner)) {
     position: relative;
 }
 
-button[data-button-loading="true"] {
+:is([data-button-loading], button[aria-busy="true"]:not([data-inline-spinner]), a:has(> .navigation-spinner)) {
     color: transparent !important;
+    text-shadow: none;
+    cursor: progress;
 }
 
-button[data-button-loading="true"] > * {
-    visibility: hidden;
+:is([data-button-loading], button[aria-busy="true"]:not([data-inline-spinner]), a:has(> .navigation-spinner)) > * {
+    opacity: 0;
 }
 
-button[data-button-loading="true"]::after {
-    animation: button-spinner-rotate .7s linear infinite;
-    border: 2px solid rgba(249, 115, 22, .3);
-    border-radius: 50%;
-    border-top-color: #f97316;
+:is([data-button-loading], button[aria-busy="true"]:not([data-inline-spinner]), a:has(> .navigation-spinner))::after {
     content: "";
-    height: 16px;
-    left: 50%;
-    margin: -8px 0 0 -8px;
     position: absolute;
-    top: 50%;
-    width: 16px;
+    inset: 0;
+    margin: auto;
+    width: 17px;
+    height: 17px;
+    box-sizing: border-box;
+    border: 2px solid #fff;
+    border-top-color: #171717;
+    border-right-color: #171717;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px #0002;
+    animation: button-spinner-rotate .65s linear infinite;
+    pointer-events: none;
+}
+
+.home-promo-dots button[data-button-loading]::after {
+    width: 10px;
+    height: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-button-loading]::after, button[aria-busy="true"]::after, a:has(> .navigation-spinner)::after {
+        animation: none !important;
+    }
 }
 
 .register-submit-loading {

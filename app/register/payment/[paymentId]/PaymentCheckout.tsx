@@ -145,7 +145,7 @@ export default function PaymentCheckout({ paymentId }: { paymentId: string }) {
   return (
     <>
       {error ? <p className="form-error">{error}</p> : null}
-      <button type="button" className="primary-button" onClick={openCheckout} disabled={loading}>
+      <button type="button" className="primary-button" onClick={openCheckout} disabled={loading} aria-busy={loading}>
         {loading ? "Opening secure payment..." : "Pay securely with Razorpay"}
       </button>
     </>

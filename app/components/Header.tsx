@@ -1,8 +1,9 @@
 'use client';
 
+import ButtonLink from "@/app/components/ButtonLink";
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState, useTransition } from 'react';
 
 const menuLinks = [
   {
@@ -24,6 +25,7 @@ const menuLinks = [
 
 export default function Header() {
   const router = useRouter();
+  const [searching, startSearch] = useTransition();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuToggleRef = useRef<HTMLButtonElement>(null);
 
@@ -50,7 +52,7 @@ export default function Header() {
     const query = String(formData.get('search') ?? '').trim();
 
     if (query) {
-      router.push(`/search-business?search=${encodeURIComponent(query)}`);
+      startSearch(() => router.push(`/search-business?search=${encodeURIComponent(query)}`));
     }
   }
 
@@ -74,19 +76,19 @@ export default function Header() {
             minLength={2}
             required
           />
-          <button type="submit" aria-label="Search">
+          <button type="submit" aria-label="Search" disabled={searching} aria-busy={searching}>
             <i className="fas fa-search" />
           </button>
         </form>
 
         <nav className="desktop-menu" aria-label="Desktop menu">
-          <Link
+          <ButtonLink
             href="/register"
             className="desktop-listing-link"
           >
             <span>Grow Your Business</span>
             Listing with us
-          </Link>
+          </ButtonLink>
           <Link href="/login">
             <i className="fas fa-user" />
             Login

@@ -1,5 +1,6 @@
 "use client";
 
+import ActionForm from "@/app/components/ActionForm";
 import { useState } from "react";
 import ImageUploadField from "@/app/admin/ImageUploadField";
 import { updateBusinessAction } from "@/app/admin/actions";
@@ -46,7 +47,7 @@ export default function AdminBusinessEditModal({ business }: { business: AdminBu
                 <i className="fas fa-times" />
               </button>
             </div>
-            <form id={`business-${business.id}`} action={updateBusinessAction} className="stack-form compact">
+            <ActionForm id={`business-${business.id}`} action={updateBusinessAction} className="stack-form compact">
               <input type="hidden" name="businessId" value={business.id} />
               <div className="form-grid">
                 <label>
@@ -111,7 +112,7 @@ export default function AdminBusinessEditModal({ business }: { business: AdminBu
                   Save business
                 </button>
               </div>
-            </form>
+            </ActionForm>
           </div>
         </div>
       ) : null}

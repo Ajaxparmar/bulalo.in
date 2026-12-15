@@ -58,6 +58,7 @@ export default function RatingForm({
             type="button"
             className={rating <= selected ? "selected" : ""}
             disabled={loading}
+            aria-busy={loading && selected === rating}
             onClick={() => submitRating(rating)}
             aria-label={`${rating} star${rating === 1 ? "" : "s"}`}
           >

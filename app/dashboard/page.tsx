@@ -1,5 +1,6 @@
+import ButtonLink from "@/app/components/ButtonLink";
+import ActionForm from "@/app/components/ActionForm";
 import LoginWelcome from "@/app/components/LoginWelcome";
-import Link from "next/link";
 import { requireUser } from "@/app/lib/auth";
 import { prisma } from "@/app/lib/prisma";
 import ImageUploadField from "@/app/admin/ImageUploadField";
@@ -76,12 +77,12 @@ export default async function DashboardPage({
                   <strong>Payment pending</strong>
                   <span>Your saved registration will remain available until you complete payment.</span>
                   {business.payments.find((payment) => payment.status !== "CAPTURED") ? (
-                    <Link
+                    <ButtonLink
                       href={`/register/payment/${business.payments.find((payment) => payment.status !== "CAPTURED")!.id}`}
                       className="primary-button"
                     >
                       Continue payment
-                    </Link>
+                    </ButtonLink>
                   ) : null}
                 </div>
               ) : null}
@@ -96,7 +97,7 @@ export default async function DashboardPage({
               </div>
               <details className="dashboard-details">
                 <summary>Edit business details</summary>
-                <form action={updateOwnerBusinessAction} className="stack-form compact">
+                <ActionForm action={updateOwnerBusinessAction} className="stack-form compact">
                   <input type="hidden" name="businessId" value={business.id} />
                   <div className="form-grid">
                     <label>
@@ -143,7 +144,7 @@ export default async function DashboardPage({
                     <ImageUploadField label="Cover image" name="cover" required={false} currentImageUrl={business.coverUrl || ""} deleteName="removeCover" />
                   </div>
                   <button type="submit" className="primary-button">Save business</button>
-                </form>
+                </ActionForm>
               </details>
               <details className="dashboard-details">
                 <summary>Recent visit log</summary>
