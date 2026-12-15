@@ -1,0 +1,151 @@
+.panel { align-self: start; }
+.toolbar, .identity, .status, .actions, .footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.toolbar { margin-bottom: 18px; flex-wrap: wrap; }
+.toolbar button { margin-left: auto; gap: 8px; }
+.search { position: relative; flex: 1; max-width: 340px; min-width: 150px; }
+.search i { position: absolute; top: 50%; left: 14px; transform: translateY(-50%); color: #788197; font-size: 13px; }
+.toolbar input, .toolbar select {
+  background: white;
+  height: 40px;
+  border: 1px solid #e3e6eb;
+  border-radius: 8px;
+  padding: 0 12px;
+  color: #27324a;
+}
+.toolbar .search input { width: 100%; padding-left: 36px; }
+.toolbar select { width: auto; cursor: pointer; }
+.table { min-width: 0; }
+.table thead th { padding-block: 13px; letter-spacing: .06em; }
+.table th:first-child { border-radius: 8px 0 0 8px; }
+.table th:last-child { border-radius: 0 8px 8px 0; text-align: right; }
+.table tbody td { padding-block: 13px; font-size: 13px; }
+.table tr:last-child td { border-bottom: 0; }
+.table tbody tr:hover { background: #fafbfe; }
+.identity { gap: 14px; }
+.identity img {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  padding: 3px;
+  border: 1px solid #edf0f5;
+  border-radius: 10px;
+}
+.identity strong { color: #1c2842; font-size: 14px; overflow-wrap: anywhere; }
+.identity small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  max-width: 38ch;
+  color: #697386;
+  font-size: 12px;
+  margin-top: 3px;
+}
+.order span { display: none; }
+.status, .actions button {
+  min-height: 36px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 12px;
+  border-radius: 8px;
+}
+.status { color: #59647a; min-width: 98px; }
+.status span {
+  display: block;
+  width: 34px;
+  height: 20px;
+  padding: 3px;
+  border-radius: 12px;
+  background: #8993a5;
+}
+.status span::before {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 14px;
+  background: white;
+  border-radius: 50%;
+}
+.status[aria-checked="true"] { color: #097451; }
+.status[aria-checked="true"] span { background: #109663; }
+.status[aria-checked="true"] span::before { transform: translateX(14px); }
+.actions, .footer { justify-content: flex-end; }
+.actions button { padding: 0 14px; color: #172756; background: #eef2ff; }
+.actions form button { color: #b33333; background: #fff0ef; }
+.actions button:hover, .status:hover { filter: brightness(.93); }
+.editor {
+  margin: auto;
+  padding: 24px;
+  width: min(440px, 92vw);
+  max-height: 90dvh;
+  overflow: auto;
+  border: 0;
+  background: white;
+  color: #192342;
+  border-radius: 16px;
+}
+.editor::backdrop { background: #0f193879; }
+.editor h2 { font-size: 20px; font-weight: 700; margin-bottom: 16px; }
+.editor input { min-width: 0; }
+.footer { margin-top: 6px; }
+@media (max-width: 680px) {
+  .panel.panel { padding: 14px; }
+  .toolbar { display: grid; grid-template-columns: 1fr auto; }
+  .toolbar .search { grid-column: 1/-1; max-width: none; }
+  .table, .table tbody { display: block; }
+  .table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding: 14px 0;
+    border-top: 1px solid #e6eaf2;
+    row-gap: 10px;
+  }
+  .table tbody td { padding: 0; border: 0; min-width: 0; }
+  .table td:first-child { grid-column: 1/-1; }
+  .table .order { grid-column: 1/-1; font-size: 12px; }
+  .order span { display: inline; }
+  .actions { gap: 6px; }
+  .actions button { padding: 0 10px; }
+}
+
+.homepage { align-self: start; min-width: 0; }
+.sections {
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid #e3e6eb;
+}
+.sections button {
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #566179;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+}
+.sections button[aria-pressed="true"] {
+  border-color: #fbae15;
+  color: #101b50;
+}
+.sections span {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 12px;
+  background: #eef2ff;
+  border-radius: 16px;
+  padding: 1px 7px;
+}
+.hint { margin: 12px 0 18px; color: #59647a; font-size: 13px; }
+.editor select { min-width: 0; max-width: 100%; }
+@media (max-width: 600px) {
+  .sections { gap: 0; }
+  .sections button { flex: 1; padding: 8px 2px; font-size: 12px; }
+  .sections span { display: block; width: fit-content; margin: 5px auto 0; }
+}

@@ -9,14 +9,10 @@ import { completeRegistrationPayment } from "@/app/lib/payments";
 import { uniqueSlug } from "@/app/lib/slug";
 import { optionalUploadedImage, saveUploadedImage } from "@/app/lib/uploads";
 
-function uploadErrorRedirect(error: unknown): never {
-  const message = error instanceof Error ? error.message : "Image upload failed";
-  redirect(`/admin?view=categories&error=${encodeURIComponent(message)}`);
-}
-
-function homepageErrorRedirect(error: unknown): never {
-  const message = error instanceof Error ? error.message : "Homepage content could not be saved";
-  adminRedirect("homepage", "error", message);
+function refreshCategories() {
+  revalidatePath("/admin");
+  revalidatePath("/categories");
+  revalidatePath("/");
 }
 
 function adminRedirect(view: string, type: "success" | "error", message: string): never {
@@ -32,7 +28,7 @@ export async function createCategoryAction(formData: FormData) {
   const sortOrder = Number(formData.get("sortOrder") || 0);
 
   if (!name) {
-    redirect("/admin?view=categories&error=Category%20name%20and%20image%20are%20required");
+    return "Category name is required";
   }
 
   let imageUrl: string;
@@ -40,7 +36,7 @@ export async function createCategoryAction(formData: FormData) {
   try {
     imageUrl = await saveUploadedImage(formData.get("image"), "categories");
   } catch (error) {
-    uploadErrorRedirect(error);
+    return error instanceof Error ? error.message : "Image upload failed";
   }
 
   await prisma.mainCategory.create({
@@ -54,8 +50,7 @@ export async function createCategoryAction(formData: FormData) {
     },
   });
 
-  revalidatePath("/admin");
-  redirect("/admin?view=categories&success=Category%20added");
+  refreshCategories();
 }
 
 export async function saveRazorpaySettingsAction(formData: FormData) {
@@ -392,18 +387,32 @@ export async function updateCategoryAction(formData: FormData) {
   const categoryId = String(formData.get("categoryId") || "");
   const name = String(formData.get("name") || "").trim();
   const sortOrder = Number(formData.get("sortOrder") || 0);
-  const isActive = String(formData.get("isActive")) === "true";
 
   if (!categoryId || !name) {
-    adminRedirect("categories", "error", "Category name is required");
+    return "Category name is required";
   }
 
   await prisma.mainCategory.update({
     where: { id: categoryId },
-    data: { name, sortOrder: Number.isFinite(sortOrder) ? sortOrder : 0, isActive },
+    data: { name, sortOrder: Number.isFinite(sortOrder) ? sortOrder : 0 },
   });
-  revalidatePath("/admin");
-  adminRedirect("categories", "success", "Category updated");
+  refreshCategories();
+}
+
+export async function setCategoryStatusAction(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("categoryId") || "");
+  const status = formData.get("isActive");
+  if (!/^[a-f0-9]{24}$/i.test(id) || (status !== "true" && status !== "false")) {
+    adminRedirect("categories", "error", "Invalid category or status");
+  }
+
+  const result = await prisma.mainCategory.updateMany({
+    where: { id },
+    data: { isActive: status === "true" },
+  });
+  if (!result.count) adminRedirect("categories", "error", "Category not found");
+  refreshCategories();
 }
 
 export async function deleteCategoryAction(formData: FormData) {
@@ -415,8 +424,7 @@ export async function deleteCategoryAction(formData: FormData) {
   }
 
   await prisma.mainCategory.delete({ where: { id: categoryId } });
-  revalidatePath("/admin");
-  adminRedirect("categories", "success", "Category deleted");
+  refreshCategories();
 }
 
 export async function deletePaymentAction(formData: FormData) {
@@ -437,263 +445,97 @@ export async function deletePaymentAction(formData: FormData) {
   adminRedirect("payments", "success", "Payment deleted");
 }
 
-export async function createHomepageCardAction(formData: FormData) {
-  await requireAdmin();
+function refreshHomepage() {
+  revalidatePath("/");
+  revalidatePath("/admin");
+}
 
+function validId(value: string) {
+  return /^[a-f0-9]{24}$/i.test(value);
+}
+
+export async function saveHomepageItemAction(formData: FormData) {
+  await requireAdmin();
+  const kind = formData.get("kind");
+  const id = String(formData.get("id") || "");
   const title = String(formData.get("title") || "").trim();
-  const imageAlt = String(formData.get("imageAlt") || "").trim() || null;
   const mainCategoryId = String(formData.get("mainCategoryId") || "");
   const sortOrder = Number(formData.get("sortOrder") || 0);
+  if (kind !== "top" && kind !== "slider" && kind !== "bottom") return "Invalid homepage section.";
+  if (id && !validId(id)) return "Invalid homepage item.";
+  if (!title || !validId(mainCategoryId)) return "Enter a title and select a category.";
+  if (!Number.isSafeInteger(sortOrder)) return "Enter a whole number for sort order.";
+
   const category = await prisma.mainCategory.findUnique({
     where: { id: mainCategoryId },
-    select: { id: true, slug: true },
+    select: { slug: true },
   });
+  if (!category) return "Choose an existing category.";
 
-  if (!title || !category) {
-    adminRedirect("homepage", "error", "Enter a card title and select its category");
-  }
-
+  const folder = { top: "homepage-top-cards", slider: "homepage-banners", bottom: "homepage-cards" }[kind];
+  let imageUrl: string | null;
   try {
-    const imageUrl = await saveUploadedImage(formData.get("image"), "homepage-cards");
-    await prisma.homepageCard.create({
-      data: {
-        title,
-        imageUrl,
-        imageAlt,
-        linkUrl: `/category/${category.slug}`,
-        mainCategoryId: category.id,
-        sortOrder: Number.isFinite(sortOrder) ? sortOrder : 0,
-      },
-    });
+    imageUrl = await optionalUploadedImage(formData.get("image"), folder);
   } catch (error) {
-    homepageErrorRedirect(error);
+    return error instanceof Error ? error.message : "Image upload failed.";
   }
+  const fields = {
+    title, mainCategoryId, sortOrder,
+    imageAlt: String(formData.get("imageAlt") || "").trim() || null,
+  };
+  const banner = {
+    eyebrow: String(formData.get("eyebrow") || "").trim() || null,
+    detail: String(formData.get("detail") || "").trim() || null,
+  };
+  const linkUrl = `/category/${category.slug}`;
 
-  revalidatePath("/");
-  adminRedirect("homepage", "success", "Homepage card added");
+  if (id) {
+    // Editing text or replacing an image must preserve the current visibility.
+    const data = { ...fields, ...(imageUrl ? { imageUrl } : {}) };
+    const where = { id };
+    if (kind === "top") await prisma.homepageTopCard.update({ where, data });
+    if (kind === "slider") await prisma.homepageBanner.update({ where, data: { ...data, ...banner } });
+    if (kind === "bottom") await prisma.homepageCard.update({ where, data: { ...data, linkUrl } });
+  } else {
+    if (!imageUrl) return "Please select an image to upload.";
+    const data = { ...fields, imageUrl };
+    if (kind === "top") await prisma.homepageTopCard.create({ data });
+    if (kind === "slider") await prisma.homepageBanner.create({ data: { ...data, ...banner } });
+    if (kind === "bottom") await prisma.homepageCard.create({ data: { ...data, linkUrl } });
+  }
+  refreshHomepage();
 }
 
-export async function updateHomepageCardAction(formData: FormData) {
+export async function setHomepageStatusAction(formData: FormData) {
   await requireAdmin();
-
-  const cardId = String(formData.get("cardId") || "");
-  const title = String(formData.get("title") || "").trim();
-  const imageAlt = String(formData.get("imageAlt") || "").trim() || null;
-  const mainCategoryId = String(formData.get("mainCategoryId") || "");
-  const sortOrder = Number(formData.get("sortOrder") || 0);
-  const isActive = String(formData.get("isActive")) === "true";
-  const category = await prisma.mainCategory.findUnique({
-    where: { id: mainCategoryId },
-    select: { id: true, slug: true },
-  });
-
-  if (!cardId || !title || !category) {
-    adminRedirect("homepage", "error", "Enter valid homepage card details");
+  const id = String(formData.get("id") || "");
+  const status = formData.get("isActive");
+  if (!validId(id) || (status !== "true" && status !== "false")) {
+    adminRedirect("homepage", "error", "Invalid homepage item or status");
   }
-
-  try {
-    const imageUrl = await optionalUploadedImage(formData.get("image"), "homepage-cards");
-    await prisma.homepageCard.update({
-      where: { id: cardId },
-      data: {
-        title,
-        imageAlt,
-        linkUrl: `/category/${category.slug}`,
-        mainCategoryId: category.id,
-        sortOrder: Number.isFinite(sortOrder) ? sortOrder : 0,
-        isActive,
-        ...(imageUrl ? { imageUrl } : {}),
-      },
-    });
-  } catch (error) {
-    homepageErrorRedirect(error);
+  const change = { where: { id }, data: { isActive: status === "true" } };
+  switch (formData.get("kind")) {
+    case "top": await prisma.homepageTopCard.update(change); break;
+    case "slider": await prisma.homepageBanner.update(change); break;
+    case "bottom": await prisma.homepageCard.update(change); break;
+    default: adminRedirect("homepage", "error", "Invalid homepage section");
   }
-
-  revalidatePath("/");
-  adminRedirect("homepage", "success", "Homepage card updated");
+  refreshHomepage();
 }
 
-export async function deleteHomepageCardAction(formData: FormData) {
+export async function deleteHomepageItemAction(formData: FormData) {
   await requireAdmin();
-  const cardId = String(formData.get("cardId") || "");
+  const id = String(formData.get("id") || "");
+  if (!validId(id)) adminRedirect("homepage", "error", "Invalid homepage item");
 
-  if (!cardId) {
-    adminRedirect("homepage", "error", "Homepage card not found");
+  const where = { id };
+  switch (formData.get("kind")) {
+    case "top": await prisma.homepageTopCard.delete({ where }); break;
+    case "slider": await prisma.homepageBanner.delete({ where }); break;
+    case "bottom": await prisma.homepageCard.delete({ where }); break;
+    default: adminRedirect("homepage", "error", "Invalid homepage section");
   }
-
-  await prisma.homepageCard.delete({ where: { id: cardId } });
-  revalidatePath("/");
-  adminRedirect("homepage", "success", "Homepage card deleted");
-}
-
-export async function createHomepageTopCardAction(formData: FormData) {
-  await requireAdmin();
-
-  const title = String(formData.get("title") || "").trim();
-  const imageAlt = String(formData.get("imageAlt") || "").trim() || null;
-  const mainCategoryId = String(formData.get("mainCategoryId") || "");
-  const sortOrder = Number(formData.get("sortOrder") || 0);
-  const category = await prisma.mainCategory.findUnique({ where: { id: mainCategoryId }, select: { id: true } });
-
-  if (!title || !category) {
-    adminRedirect("homepage", "error", "Enter a top card title and select its category");
-  }
-
-  try {
-    const imageUrl = await saveUploadedImage(formData.get("image"), "homepage-top-cards");
-    await prisma.homepageTopCard.create({
-      data: {
-        title,
-        imageUrl,
-        imageAlt,
-        mainCategoryId: category.id,
-        sortOrder: Number.isFinite(sortOrder) ? sortOrder : 0,
-      },
-    });
-  } catch (error) {
-    homepageErrorRedirect(error);
-  }
-
-  revalidatePath("/");
-  adminRedirect("homepage", "success", "Top header card added");
-}
-
-export async function updateHomepageTopCardAction(formData: FormData) {
-  await requireAdmin();
-
-  const cardId = String(formData.get("cardId") || "");
-  const title = String(formData.get("title") || "").trim();
-  const imageAlt = String(formData.get("imageAlt") || "").trim() || null;
-  const mainCategoryId = String(formData.get("mainCategoryId") || "");
-  const sortOrder = Number(formData.get("sortOrder") || 0);
-  const isActive = String(formData.get("isActive")) === "true";
-  const category = await prisma.mainCategory.findUnique({ where: { id: mainCategoryId }, select: { id: true } });
-
-  if (!cardId || !title || !category) {
-    adminRedirect("homepage", "error", "Enter valid top header card details");
-  }
-
-  try {
-    const imageUrl = await optionalUploadedImage(formData.get("image"), "homepage-top-cards");
-    await prisma.homepageTopCard.update({
-      where: { id: cardId },
-      data: {
-        title,
-        imageAlt,
-        mainCategoryId: category.id,
-        sortOrder: Number.isFinite(sortOrder) ? sortOrder : 0,
-        isActive,
-        ...(imageUrl ? { imageUrl } : {}),
-      },
-    });
-  } catch (error) {
-    homepageErrorRedirect(error);
-  }
-
-  revalidatePath("/");
-  adminRedirect("homepage", "success", "Top header card updated");
-}
-
-export async function deleteHomepageTopCardAction(formData: FormData) {
-  await requireAdmin();
-  const cardId = String(formData.get("cardId") || "");
-
-  if (!cardId) {
-    adminRedirect("homepage", "error", "Top header card not found");
-  }
-
-  await prisma.homepageTopCard.delete({ where: { id: cardId } });
-  revalidatePath("/");
-  adminRedirect("homepage", "success", "Top header card deleted");
-}
-
-export async function createHomepageBannerAction(formData: FormData) {
-  await requireAdmin();
-
-  const eyebrow = String(formData.get("eyebrow") || "").trim() || null;
-  const title = String(formData.get("title") || "").trim();
-  const detail = String(formData.get("detail") || "").trim() || null;
-  const imageAlt = String(formData.get("imageAlt") || "").trim() || null;
-  const mainCategoryId = String(formData.get("mainCategoryId") || "");
-  const sortOrder = Number(formData.get("sortOrder") || 0);
-  const category = await prisma.mainCategory.findUnique({ where: { id: mainCategoryId }, select: { id: true } });
-
-  if (!title || !category) {
-    adminRedirect("homepage", "error", "Enter a slider title and select its category");
-  }
-
-  try {
-    const imageUrl = await saveUploadedImage(formData.get("image"), "homepage-banners");
-    await prisma.homepageBanner.create({
-      data: {
-        eyebrow,
-        title,
-        detail,
-        imageUrl,
-        imageAlt,
-        mainCategoryId: category.id,
-        sortOrder: Number.isFinite(sortOrder) ? sortOrder : 0,
-      },
-    });
-  } catch (error) {
-    homepageErrorRedirect(error);
-  }
-
-  revalidatePath("/");
-  adminRedirect("homepage", "success", "Top slider image added");
-}
-
-export async function updateHomepageBannerAction(formData: FormData) {
-  await requireAdmin();
-
-  const bannerId = String(formData.get("bannerId") || "");
-  const eyebrow = String(formData.get("eyebrow") || "").trim() || null;
-  const title = String(formData.get("title") || "").trim();
-  const detail = String(formData.get("detail") || "").trim() || null;
-  const imageAlt = String(formData.get("imageAlt") || "").trim() || null;
-  const mainCategoryId = String(formData.get("mainCategoryId") || "");
-  const sortOrder = Number(formData.get("sortOrder") || 0);
-  const isActive = String(formData.get("isActive")) === "true";
-  const category = await prisma.mainCategory.findUnique({ where: { id: mainCategoryId }, select: { id: true } });
-
-  if (!bannerId || !title || !category) {
-    adminRedirect("homepage", "error", "Enter valid top slider details");
-  }
-
-  try {
-    const imageUrl = await optionalUploadedImage(formData.get("image"), "homepage-banners");
-    await prisma.homepageBanner.update({
-      where: { id: bannerId },
-      data: {
-        eyebrow,
-        title,
-        detail,
-        imageAlt,
-        mainCategoryId: category.id,
-        sortOrder: Number.isFinite(sortOrder) ? sortOrder : 0,
-        isActive,
-        ...(imageUrl ? { imageUrl } : {}),
-      },
-    });
-  } catch (error) {
-    homepageErrorRedirect(error);
-  }
-
-  revalidatePath("/");
-  adminRedirect("homepage", "success", "Top slider image updated");
-}
-
-export async function deleteHomepageBannerAction(formData: FormData) {
-  await requireAdmin();
-  const bannerId = String(formData.get("bannerId") || "");
-
-  if (!bannerId) {
-    adminRedirect("homepage", "error", "Top slider image not found");
-  }
-
-  await prisma.homepageBanner.delete({ where: { id: bannerId } });
-  revalidatePath("/");
-  adminRedirect("homepage", "success", "Top slider image deleted");
+  refreshHomepage();
 }
 
 export async function addFooterPopularCategoryAction(formData: FormData) {

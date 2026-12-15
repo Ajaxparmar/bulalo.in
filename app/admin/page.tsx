@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import CategoryTable from "./CategoryTable";
 import AdminNavLink from "./AdminNavLink";
 import ButtonLink from "@/app/components/ButtonLink";
 import ActionForm from "@/app/components/ActionForm";
@@ -9,16 +10,8 @@ import { prisma } from "@/app/lib/prisma";
 import {
   assignPlanAction,
   addFooterPopularCategoryAction,
-  createCategoryAction,
-  createHomepageBannerAction,
-  createHomepageCardAction,
-  createHomepageTopCardAction,
   createPlanAction,
   deleteBusinessAction,
-  deleteCategoryAction,
-  deleteHomepageBannerAction,
-  deleteHomepageCardAction,
-  deleteHomepageTopCardAction,
   deleteFooterPopularCategoryAction,
   deletePaymentAction,
   deletePlanAction,
@@ -26,10 +19,6 @@ import {
   deleteUserAction,
   saveRazorpaySettingsAction,
   saveContentPagesAction,
-  updateCategoryAction,
-  updateHomepageBannerAction,
-  updateHomepageCardAction,
-  updateHomepageTopCardAction,
   updateFooterPopularCategoryAction,
   updatePaymentStatusAction,
   updatePlanAction,
@@ -38,7 +27,7 @@ import {
 } from "@/app/admin/actions";
 import ConfirmSubmitButton from "@/app/admin/ConfirmSubmitButton";
 import AdminActionConfirm from "@/app/admin/AdminActionConfirm";
-import ImageUploadField from "@/app/admin/ImageUploadField";
+import HomepageTable from "./HomepageTable";
 import AdminBusinessEditModal from "@/app/admin/AdminBusinessEditModal";
 
 export const dynamic = "force-dynamic";
@@ -49,7 +38,7 @@ type AdminView = (typeof adminViews)[number];
 
 const viewDetails: Record<AdminView, { title: string; description: string }> = {
   overview: { title: "Dashboard overview", description: "Here is what is happening with Bulalo.in today." },
-  homepage: { title: "Homepage content", description: "Manage the clickable cards shown at the bottom of the homepage." },
+  homepage: { title: "Homepage content", description: "Manage top cards, slider images and bottom category cards." },
   pages: { title: "Pages & footer", description: "Manage homepage popular categories and About and Contact page content." },
   businesses: { title: "Businesses", description: "Review enrolled businesses and their current status." },
   users: { title: "Enrolled users", description: "View registered shop owners and their activity." },
@@ -370,228 +359,12 @@ async function HomepageSection() {
   ]);
 
   return (
-    <>
-      <section className="admin-grid">
-        <div className="admin-white-panel">
-          <h2>Add top header card</h2>
-          <ActionForm action={createHomepageTopCardAction} className="stack-form compact">
-            <label>Card title<input name="title" required /></label>
-            <ImageUploadField label="Card image" />
-            <label>Image alt text<input name="imageAlt" /></label>
-            <label>
-              Belongs to category
-              <select name="mainCategoryId" required>
-                <option value="">Select category</option>
-                {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-              </select>
-            </label>
-            <label>Sort order<input name="sortOrder" type="number" defaultValue={0} /></label>
-            <button type="submit" className="primary-button">Add top card</button>
-          </ActionForm>
-        </div>
-
-        <div className="admin-white-panel">
-          <h2>Add top slider image</h2>
-          <ActionForm action={createHomepageBannerAction} className="stack-form compact">
-            <label>Small heading<input name="eyebrow" placeholder="Featured banner" /></label>
-            <label>Title<input name="title" required /></label>
-            <label>Supporting text<input name="detail" /></label>
-            <ImageUploadField label="Slider image" />
-            <label>Image alt text<input name="imageAlt" /></label>
-            <label>
-              Belongs to category
-              <select name="mainCategoryId" required>
-                <option value="">Select category</option>
-                {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-              </select>
-            </label>
-            <label>Sort order<input name="sortOrder" type="number" defaultValue={0} /></label>
-            <button type="submit" className="primary-button">Add slider image</button>
-          </ActionForm>
-        </div>
-      </section>
-
-      <section className="admin-white-panel">
-        <div className="admin-section-heading">
-          <div><span>Maximum three shown</span><h2>Top header cards</h2></div>
-          <strong>{homepageTopCards.length} total</strong>
-        </div>
-        <div className="admin-homepage-items">
-          {homepageTopCards.map((card) => (
-            <article key={card.id} className="admin-homepage-item">
-              <img loading="lazy" src={card.imageUrl} alt={card.imageAlt || card.title} />
-              <ActionForm id={`top-card-${card.id}`} action={updateHomepageTopCardAction} className="form-grid">
-                <input type="hidden" name="cardId" value={card.id} />
-                <label>Title<input name="title" defaultValue={card.title} required /></label>
-                <label>
-                  Category
-                  <select name="mainCategoryId" defaultValue={card.mainCategoryId} required>
-                    {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-                  </select>
-                </label>
-                <label>Image alt<input name="imageAlt" defaultValue={card.imageAlt || ""} /></label>
-                <label>Sort order<input name="sortOrder" type="number" defaultValue={card.sortOrder} /></label>
-                <label>
-                  Status
-                  <select name="isActive" defaultValue={String(card.isActive)}>
-                    <option value="true">Active</option><option value="false">Inactive</option>
-                  </select>
-                </label>
-                <ImageUploadField label="Replace image" required={false} currentImageUrl={card.imageUrl} />
-              </ActionForm>
-              <div className="admin-row-actions">
-                <ConfirmSubmitButton className="" message={`Update ${card.title}?`} form={`top-card-${card.id}`}>Save</ConfirmSubmitButton>
-                <ActionForm action={deleteHomepageTopCardAction}>
-                  <input type="hidden" name="cardId" value={card.id} />
-                  <ConfirmSubmitButton message={`Delete ${card.title}?`}>Delete</ConfirmSubmitButton>
-                </ActionForm>
-              </div>
-            </article>
-          ))}
-          {homepageTopCards.length === 0 ? <p className="empty-state">The original three placeholder cards are currently shown.</p> : null}
-        </div>
-      </section>
-
-      <section className="admin-white-panel">
-        <div className="admin-section-heading">
-          <div><span>Original slider design</span><h2>Top slider images</h2></div>
-          <strong>{homepageBanners.length} total</strong>
-        </div>
-        <div className="admin-homepage-items">
-          {homepageBanners.map((banner) => (
-            <article key={banner.id} className="admin-homepage-item">
-              <img loading="lazy" src={banner.imageUrl} alt={banner.imageAlt || banner.title} />
-              <ActionForm id={`top-banner-${banner.id}`} action={updateHomepageBannerAction} className="form-grid">
-                <input type="hidden" name="bannerId" value={banner.id} />
-                <label>Small heading<input name="eyebrow" defaultValue={banner.eyebrow || ""} /></label>
-                <label>Title<input name="title" defaultValue={banner.title} required /></label>
-                <label>Supporting text<input name="detail" defaultValue={banner.detail || ""} /></label>
-                <label>
-                  Category
-                  <select name="mainCategoryId" defaultValue={banner.mainCategoryId} required>
-                    {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-                  </select>
-                </label>
-                <label>Image alt<input name="imageAlt" defaultValue={banner.imageAlt || ""} /></label>
-                <label>Sort order<input name="sortOrder" type="number" defaultValue={banner.sortOrder} /></label>
-                <label>
-                  Status
-                  <select name="isActive" defaultValue={String(banner.isActive)}>
-                    <option value="true">Active</option><option value="false">Inactive</option>
-                  </select>
-                </label>
-                <ImageUploadField label="Replace image" required={false} currentImageUrl={banner.imageUrl} />
-              </ActionForm>
-              <div className="admin-row-actions">
-                <ConfirmSubmitButton className="" message={`Update ${banner.title}?`} form={`top-banner-${banner.id}`}>Save</ConfirmSubmitButton>
-                <ActionForm action={deleteHomepageBannerAction}>
-                  <input type="hidden" name="bannerId" value={banner.id} />
-                  <ConfirmSubmitButton message={`Delete ${banner.title}?`}>Delete</ConfirmSubmitButton>
-                </ActionForm>
-              </div>
-            </article>
-          ))}
-          {homepageBanners.length === 0 ? <p className="empty-state">The original placeholder slider is currently shown.</p> : null}
-        </div>
-      </section>
-
-      <section className="admin-white-panel">
-          <h2>Add bottom category card</h2>
-          <ActionForm action={createHomepageCardAction} className="stack-form compact">
-            <label>
-              Card title
-              <input name="title" placeholder="Equipment" required />
-            </label>
-            <ImageUploadField label="Card image" />
-            <label>
-              Image alt text
-              <input name="imageAlt" placeholder="Equipment services" />
-            </label>
-            <label>
-              Belongs to category
-              <select name="mainCategoryId" required>
-                <option value="">Select category</option>
-                {categories.map((category) => (
-                  <option key={category.id} value={category.id}>{category.name}</option>
-                ))}
-              </select>
-              <small className="admin-field-help">Clicking the card will open this category.</small>
-            </label>
-            <label>
-              Sort order
-              <input name="sortOrder" type="number" defaultValue={0} />
-            </label>
-            <button type="submit" className="primary-button">Add card</button>
-          </ActionForm>
-      </section>
-
-      <section className="admin-white-panel">
-        <div className="admin-section-heading">
-          <div>
-            <span>Bottom full-width section</span>
-            <h2>Category cards</h2>
-          </div>
-          <strong>{homepageCards.length} total</strong>
-        </div>
-        <div className="admin-homepage-items">
-          {homepageCards.map((card) => (
-            <article key={card.id} className="admin-homepage-item">
-              <img loading="lazy" src={card.imageUrl} alt={card.imageAlt || card.title} />
-              <ActionForm id={`homepage-card-${card.id}`} action={updateHomepageCardAction} className="form-grid">
-                <input type="hidden" name="cardId" value={card.id} />
-                <label>
-                  Title
-                  <input name="title" defaultValue={card.title} required />
-                </label>
-                <label>
-                  Belongs to category
-                  <select name="mainCategoryId" defaultValue={card.mainCategoryId || ""} required>
-                    <option value="">Select category</option>
-                    {categories.map((category) => (
-                      <option key={category.id} value={category.id}>{category.name}</option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Image alt
-                  <input name="imageAlt" defaultValue={card.imageAlt || ""} />
-                </label>
-                <label>
-                  Sort order
-                  <input name="sortOrder" type="number" defaultValue={card.sortOrder} />
-                </label>
-                <label>
-                  Status
-                  <select name="isActive" defaultValue={String(card.isActive)}>
-                    <option value="true">Active</option>
-                    <option value="false">Inactive</option>
-                  </select>
-                </label>
-                <ImageUploadField
-                  label="Replace image"
-                  required={false}
-                  currentImageUrl={card.imageUrl}
-                />
-              </ActionForm>
-              <div className="admin-row-actions">
-                <ConfirmSubmitButton
-                  className=""
-                  message={`Update homepage card ${card.title}?`}
-                  form={`homepage-card-${card.id}`}
-                >
-                  Save
-                </ConfirmSubmitButton>
-                <ActionForm action={deleteHomepageCardAction}>
-                  <input type="hidden" name="cardId" value={card.id} />
-                  <ConfirmSubmitButton message={`Delete homepage card ${card.title}?`}>Delete</ConfirmSubmitButton>
-                </ActionForm>
-              </div>
-            </article>
-          ))}
-          {homepageCards.length === 0 ? <p className="empty-state">No custom cards yet. The homepage is showing its three placeholders.</p> : null}
-        </div>
-      </section>
-    </>
+    <HomepageTable
+      categories={categories}
+      top={homepageTopCards}
+      slider={homepageBanners}
+      bottom={homepageCards}
+    />
   );
 }
 
@@ -666,98 +439,13 @@ async function BusinessesSection() {
 async function CategoriesSection() {
   const categories = await prisma.mainCategory.findMany({
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    select: {
+      id: true, name: true, imageUrl: true, imageAlt: true, description: true,
+      sortOrder: true, isActive: true,
+    },
   });
 
-  return (
-      <>
-    <section className="admin-stat-grid admin-category-stats" aria-label="Category overview">
-      <article className="admin-stat-card">
-        <div className="admin-stat-icon category"><i className="fas fa-layer-group" /></div>
-        <span>Total categories</span>
-        <strong>{categories.length}</strong>
-        <small>Main service categories</small>
-      </article>
-    </section>
-    <section className="admin-white-panel">
-      <h2>Add main category</h2>
-      <ActionForm action={createCategoryAction} className="stack-form compact">
-        <label>
-          Category name
-          <input name="name" required />
-        </label>
-        <ImageUploadField label="Upload image" />
-        <label>
-          Image alt text
-          <input name="imageAlt" />
-        </label>
-        <label>
-          Sort order
-          <input name="sortOrder" type="number" defaultValue={0} />
-        </label>
-        <label>
-          Description
-          <textarea name="description" rows={3} />
-        </label>
-        <button type="submit" className="primary-button">Add category</button>
-      </ActionForm>
-    </section>
-
-    <section className="admin-white-panel">
-    <h2>Categories</h2>
-    <div className="category-list">
-      {categories.map((category) => (
-        <article key={category.id}>
-          <img loading="lazy" src={category.imageUrl} alt={category.imageAlt || category.name} />
-          <div>
-            <h3>{category.name}</h3>
-            <p className="muted">{category.description || "Shop category"}</p>
-          </div>
-        </article>
-      ))}
-    </div>
-    </section>
-
-    <section className="admin-white-panel">
-      <h2>Manage categories</h2>
-      <div className="table-wrap">
-        <table>
-          <thead><tr><th>Name</th><th>Sort</th><th>Status</th><th>Actions</th></tr></thead>
-          <tbody>
-            {categories.map((category) => (
-              <tr key={category.id}>
-                <td><input form={`category-${category.id}`} name="name" defaultValue={category.name} required /></td>
-                <td><input form={`category-${category.id}`} name="sortOrder" type="number" defaultValue={category.sortOrder} /></td>
-                <td>
-                  <select form={`category-${category.id}`} name="isActive" defaultValue={String(category.isActive)}>
-                    <option value="true">Active</option><option value="false">Inactive</option>
-                  </select>
-                </td>
-                <td>
-                  <div className="admin-row-actions">
-                    <ActionForm id={`category-${category.id}`} action={updateCategoryAction}>
-                      <input type="hidden" name="categoryId" value={category.id} />
-                      <ConfirmSubmitButton
-                        className=""
-                        message={`Update category ${category.name}?`}
-                      >
-                        Save
-                      </ConfirmSubmitButton>
-                    </ActionForm>
-                    <ActionForm action={deleteCategoryAction}>
-                      <input type="hidden" name="categoryId" value={category.id} />
-                      <ConfirmSubmitButton message={`Delete category ${category.name}?`}>Delete</ConfirmSubmitButton>
-                    </ActionForm>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-      </>
-  );
+  return <CategoryTable categories={categories} />;
 }
 
 async function SettingsSection() {

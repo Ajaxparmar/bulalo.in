@@ -2,7 +2,7 @@
 
 import ButtonLink from "@/app/components/ButtonLink";
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { FormEvent, useEffect, useRef, useState, useTransition } from 'react';
 
 const menuLinks = [
@@ -24,6 +24,13 @@ const menuLinks = [
 ];
 
 export default function Header() {
+  const pathname = usePathname();
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) return null;
+
+  return <PublicHeader />;
+}
+
+function PublicHeader() {
   const router = useRouter();
   const [searching, startSearch] = useTransition();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
