@@ -1,3 +1,4 @@
+import LoginWelcome from "@/app/components/LoginWelcome";
 import Link from "next/link";
 import { requireUser } from "@/app/lib/auth";
 import { prisma } from "@/app/lib/prisma";
@@ -9,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; success?: string }>;
+  searchParams: Promise<{ welcome?: string; error?: string; success?: string }>;
 }) {
   const user = await requireUser();
   const [params, businesses] = await Promise.all([
@@ -35,6 +36,7 @@ export default async function DashboardPage({
 
   return (
     <main className="portal-page">
+      {params.welcome === "1" && <LoginWelcome name={user.name} destination="Owner dashboard" />}
       <div className="portal-header">
         <div>
           <p className="eyebrow">Owner dashboard</p>

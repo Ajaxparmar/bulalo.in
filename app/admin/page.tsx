@@ -1,3 +1,4 @@
+import LoginWelcome from "@/app/components/LoginWelcome";
 import Link from "next/link";
 import { requireAdmin } from "@/app/lib/auth";
 import { prisma } from "@/app/lib/prisma";
@@ -69,7 +70,7 @@ function formatCurrency(amountPaise: number) {
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; success?: string; view?: string }>;
+  searchParams: Promise<{ welcome?: string; error?: string; success?: string; view?: string }>;
 }) {
   const admin = await requireAdmin();
 
@@ -163,6 +164,7 @@ export default async function AdminPage({
 
   return (
     <main className="admin-dashboard">
+      {params.welcome === "1" && <LoginWelcome name={admin.name} destination="Admin panel" />}
       <AdminActionConfirm />
       <aside className="admin-sidebar">
         <Link href="/" className="admin-sidebar-brand">

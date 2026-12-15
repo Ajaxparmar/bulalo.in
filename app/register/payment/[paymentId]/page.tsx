@@ -1,3 +1,4 @@
+import LoginWelcome from "@/app/components/LoginWelcome";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/app/lib/auth";
@@ -6,10 +7,12 @@ import PaymentCheckout from "./PaymentCheckout";
 
 export default async function RegistrationPaymentPage({
   params,
+  searchParams,
 }: {
+  searchParams: Promise<{ welcome?: string }>;
   params: Promise<{ paymentId: string }>;
 }) {
-  const [user, { paymentId }] = await Promise.all([requireUser(), params]);
+  const [user, { paymentId }, query] = await Promise.all([requireUser(), params, searchParams]);
   const payment = await prisma.payment.findFirst({
     where: { id: paymentId, userId: user.id },
     include: { business: true, plan: true },
@@ -25,6 +28,7 @@ export default async function RegistrationPaymentPage({
 
   return (
     <main className="auth-page">
+      {query.welcome === "1" && <LoginWelcome name={user.name} destination="Registration payment" />}
       <section className="auth-panel payment-panel">
         <div>
           <p className="eyebrow">Registration payment</p>

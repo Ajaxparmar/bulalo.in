@@ -22,12 +22,20 @@ export default async function LoginPage({
 
         <form action={loginAction} className="stack-form">
           <label>
-            Phone number
-            <input name="phone" type="tel" required placeholder="9876543210" />
+            Phone number or admin email
+            <input
+              name="identifier"
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+              placeholder="9876543210 or admin@example.com"
+            />
           </label>
           <label>
             Password
-            <input name="password" type="password" required minLength={6} />
+            <input name="password" type="password" autoComplete="current-password" required minLength={6} />
           </label>
           <button type="submit" className="primary-button">
             Login
